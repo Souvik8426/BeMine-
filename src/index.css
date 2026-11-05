@@ -1,0 +1,313 @@
+@import 'tailwindcss';
+
+@custom-variant romantic (&:where([data-theme='romantic'], [data-theme='romantic'] *));
+@custom-variant tease (&:where([data-theme='tease'], [data-theme='tease'] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-2: var(--accent-2);
+  --color-ink: var(--ink);
+  --font-display: var(--font-display-family);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ───────────── Theme tokens ───────────── */
+:root,
+[data-theme='romantic'] {
+  color-scheme: dark;
+  --bg: #12050c;
+  --fg: #fdf0f4;
+  --muted: rgb(253 240 244 / 0.62);
+  --card: rgb(255 255 255 / 0.055);
+  --line: rgb(255 255 255 / 0.12);
+  --accent: #ff4f87;
+  --accent-fg: #ffffff;
+  --accent-2: #f7c9a6;
+  --ink: #fdf0f4;
+  --font-display-family: 'Instrument Serif', ui-serif, Georgia, serif;
+  --radius-card: 28px;
+  --radius-control: 16px;
+}
+
+[data-theme='tease'] {
+  color-scheme: light;
+  --bg: #fff5e8;
+  --fg: #1b1020;
+  --muted: rgb(27 16 32 / 0.62);
+  --card: #ffffff;
+  --line: #1b1020;
+  --accent: #ff2e88;
+  --accent-fg: #ffffff;
+  --accent-2: #c8ff3d;
+  --ink: #1b1020;
+  --font-display-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 24px;
+  --radius-control: 14px;
+}
+
+html {
+  background: var(--bg);
+}
+
+html,
+body {
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* ───────────── Surfaces ───────────── */
+@layer components {
+  .surface {
+    position: relative;
+    border-radius: var(--radius-card);
+  }
+  [data-theme='romantic'] .surface {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.03));
+    border: 1px solid var(--line);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    box-shadow:
+      0 40px 100px -30px rgb(0 0 0 / 0.75),
+      inset 0 1px 0 rgb(255 255 255 / 0.09);
+  }
+  [data-theme='tease'] .surface {
+    background: var(--card);
+    border: 2.5px solid var(--ink);
+    box-shadow: 7px 7px 0 var(--ink);
+  }
+
+  .surface-inset {
+    border-radius: calc(var(--radius-card) - 8px);
+  }
+  [data-theme='romantic'] .surface-inset {
+    background: rgb(0 0 0 / 0.22);
+    border: 1px solid rgb(255 255 255 / 0.07);
+  }
+  [data-theme='tease'] .surface-inset {
+    background: #fff9f1;
+    border: 2px solid var(--ink);
+  }
+
+  /* Form fields */
+  .field {
+    width: 100%;
+    border-radius: var(--radius-control);
+    padding: 0.8rem 1rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    color: var(--fg);
+    outline: none;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s,
+      background 0.2s,
+      transform 0.15s;
+  }
+  .field::placeholder {
+    color: var(--muted);
+    opacity: 0.7;
+  }
+  [data-theme='romantic'] .field {
+    background: rgb(0 0 0 / 0.28);
+    border: 1px solid rgb(255 255 255 / 0.1);
+  }
+  [data-theme='romantic'] .field:hover {
+    border-color: rgb(255 255 255 / 0.2);
+  }
+  [data-theme='romantic'] .field:focus {
+    border-color: rgb(255 79 135 / 0.7);
+    box-shadow: 0 0 0 4px rgb(255 79 135 / 0.16);
+    background: rgb(0 0 0 / 0.36);
+  }
+  [data-theme='tease'] .field {
+    background: #fff;
+    border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  [data-theme='tease'] .field:focus {
+    box-shadow: 4px 4px 0 var(--accent);
+    transform: translate(-1px, -1px);
+  }
+
+  /* Focus ring for interactive elements */
+  .focus-ring:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+/* ───────────── Backgrounds ───────────── */
+.tease-dots {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgb(27 16 32 / 0.14) 1.2px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ───────────── Effects ───────────── */
+@keyframes shimmer-slide {
+  to {
+    transform: translateX(100%);
+  }
+}
+.shimmer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.45) 50%, transparent 80%);
+  animation: shimmer-slide 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes beam-spin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+.border-beam {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 280deg,
+    var(--accent-2) 320deg,
+    var(--accent) 345deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: beam-spin 5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes float-up {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--o, 0.5);
+  }
+  90% {
+    opacity: var(--o, 0.5);
+  }
+  100% {
+    transform: translate3d(var(--dx, 0px), -115vh, 0) rotate(var(--r, 20deg));
+    opacity: 0;
+  }
+}
+.float-heart {
+  position: absolute;
+  bottom: -40px;
+  animation: float-up var(--d, 16s) linear infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.12);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.08);
+  }
+}
+.heartbeat {
+  animation: heartbeat 1.6s ease-in-out infinite;
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, var(--accent-2), var(--accent) 55%, #ff9ab8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme='tease'] .text-gradient {
+  background: none;
+  color: var(--accent);
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* ───────────── Theme switch: circular reveal (View Transitions) ───────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: reveal 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+}
+@keyframes reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .float-heart {
+    display: none;
+  }
+}
