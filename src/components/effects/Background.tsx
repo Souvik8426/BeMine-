@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { MeshGradient } from '@paper-design/shaders-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useTheme } from '@/lib/theme';
+import { cn } from '@/lib/cn';
 
 /** Full-screen animated background that matches the active theme. */
 export const Background = memo(function Background() {
@@ -69,35 +70,48 @@ function FloatingHearts() {
   );
 }
 
-const STICKERS = ['😏', '💅', '👀', '🫣', '💘', '🙄', '😘', '🔥', '🤭', '✨'];
+/**
+ * Hand-placed stickers that hug the edges of the screen, so they frame the content
+ * instead of sitting on top of it. `m: false` = hidden on phones (not enough room).
+ */
+const STICKERS: { e: string; left: string; top: string; rot: number; size: number; m?: boolean }[] = [
+  // left edge
+  { e: '💑', left: '3%', top: '9%', rot: -12, size: 44, m: false },
+  { e: '😏', left: '11%', top: '24%', rot: 10, size: 34, m: false },
+  { e: '👩‍❤️‍👨', left: '2%', top: '40%', rot: 8, size: 40, m: false },
+  { e: '💅', left: '9%', top: '57%', rot: -14, size: 32, m: false },
+  { e: '👫', left: '3%', top: '74%', rot: 12, size: 42 },
+  { e: '🙄', left: '12%', top: '90%', rot: -8, size: 32, m: false },
+  // right edge
+  { e: '💏', left: '92%', top: '12%', rot: 12, size: 44, m: false },
+  { e: '👀', left: '84%', top: '27%', rot: -10, size: 34, m: false },
+  { e: '🧑‍🤝‍🧑', left: '93%', top: '44%', rot: -6, size: 40, m: false },
+  { e: '🔥', left: '86%', top: '60%', rot: 14, size: 32, m: false },
+  { e: '👩‍❤️‍💋‍👨', left: '92%', top: '77%', rot: -12, size: 42 },
+  { e: '🫣', left: '83%', top: '92%', rot: 8, size: 32, m: false },
+  // a few soft accents along the top and bottom
+  { e: '💘', left: '28%', top: '5%', rot: -8, size: 28, m: false },
+  { e: '✨', left: '70%', top: '4%', rot: 10, size: 26, m: false },
+  { e: '😘', left: '30%', top: '95%', rot: 10, size: 28, m: false },
+  { e: '🤭', left: '68%', top: '94%', rot: -10, size: 28, m: false },
+];
 
 function TeaseBg() {
   const reduce = useReducedMotion();
-  const items = useMemo(
-    () =>
-      STICKERS.map((s, i) => ({
-        s,
-        left: `${(i * 37 + 6) % 94}%`,
-        top: `${(i * 53 + 10) % 88}%`,
-        rot: ((i * 29) % 40) - 20,
-        dur: 5 + (i % 4),
-      })),
-    [],
-  );
   return (
     <div className="tease-dots absolute inset-0">
       <div className="absolute -left-32 -top-32 size-[28rem] rounded-full bg-[#ff2e88]/15 blur-3xl" />
       <div className="absolute -bottom-40 -right-24 size-[30rem] rounded-full bg-[#c8ff3d]/30 blur-3xl" />
-      {items.map((it, i) => (
+      {STICKERS.map((it, i) => (
         <motion.span
           key={i}
-          className="absolute select-none text-3xl opacity-70 sm:text-4xl"
-          style={{ left: it.left, top: it.top }}
+          className={cn('absolute -translate-x-1/2 -translate-y-1/2 select-none opacity-60', it.m === false && 'hidden md:block')}
+          style={{ left: it.left, top: it.top, fontSize: it.size }}
           initial={{ rotate: it.rot }}
-          animate={reduce ? undefined : { y: [0, -14, 0], rotate: [it.rot, it.rot + 8, it.rot] }}
-          transition={{ duration: it.dur, repeat: Infinity, ease: 'easeInOut' }}
+          animate={reduce ? undefined : { y: [0, -12, 0], rotate: [it.rot, it.rot + 8, it.rot] }}
+          transition={{ duration: 5 + (i % 4), repeat: Infinity, ease: 'easeInOut', delay: (i % 5) * 0.4 }}
         >
-          {it.s}
+          {it.e}
         </motion.span>
       ))}
     </div>
