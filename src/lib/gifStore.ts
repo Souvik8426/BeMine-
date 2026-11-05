@@ -6,7 +6,7 @@ import { api } from './api';
  * Tiny global cache of GIF search results, keyed by query.
  * Components subscribe; the create form resolves the chosen GIF synchronously on submit.
  */
-type Entry = { status: 'loading' | 'done'; gifs: Gif[] };
+type Entry = { status: 'loading' | 'done'; gifs: Gif[]; configured: boolean };
 const cache = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 let version = 0;
@@ -19,12 +19,12 @@ function emit() {
 export function ensureQuery(q: string, mood: Mood) {
   const key = `${mood}|${q}`;
   if (cache.has(key)) return;
-  cache.set(key, { status: 'loading', gifs: [] });
+  cache.set(key, { status: 'loading', gifs: [], configured: true });
   emit();
   api
     .gifs(q, mood)
-    .then((r) => cache.set(key, { status: 'done', gifs: r.gifs.map((g) => ({ ...g, mood })) }))
-    .catch(() => cache.set(key, { status: 'done', gifs: [] }))
+    .then((r) => cache.set(key, { status: 'done', gifs: r.gifs.map((g) => ({ ...g, mood })), configured: r.configured !== false }))
+    .catch(() => cache.set(key, { status: 'done', gifs: [], configured: true }))
     .finally(emit);
 }
 
@@ -71,4 +71,27 @@ export function useGifs(items: { q: string; mood: Mood; index: number }[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
   return items.map((i) => resolveGif(i.q, i.mood, i.index));
+}
+
+/** Live search for the GIF picker. Debounced; returns the cached state for `q`. */
+export function useGifSearch(q: string, mood: Mood) {
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => version,
+  );
+  const query = q.trim().slice(0, 80);
+  useEffect(() => {
+    if (!query) return;
+    const t = setTimeout(() => ensureQuery(query, mood), 400);
+    return () => clearTimeout(t);
+  }, [query, mood]);
+  const e = query ? cache.get(`${mood}|${query}`) : undefined;
+  return {
+    loading: !!query && (!e || e.status === 'loading'),
+    gifs: e?.gifs ?? [],
+    configured: e?.configured ?? true,
+  };
 }

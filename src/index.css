@@ -311,3 +311,9 @@ body {
     display: none;
   }
 }
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,5 +1,6 @@
 import { Reorder, motion, useDragControls } from 'motion/react';
-import { Dice5, GripVertical, Shuffle, Trash2 } from 'lucide-react';
+import { Check, Dice5, GripVertical, Search, Shuffle, Trash2 } from 'lucide-react';
+import { GifPicker, type GifPickerProps } from './GifPicker';
 import type { Gif } from '../../../shared/types';
 import type { DraftStep } from '@/lib/draft';
 import { Textarea } from '@/components/ui/field';
@@ -15,33 +16,43 @@ interface ActionsProps {
   loading: boolean;
   onShuffle: () => void;
   onIdea: () => void;
+  /** Everything the GIF picker needs for this line. */
+  picker: Omit<GifPickerProps, 'children' | 'current'>;
+  /** True when the creator hand-picked this GIF. */
+  pinned: boolean;
 }
 
-/** GIF thumbnail with a shuffle button, plus the 🎲 idea button. */
-export function StepTools({ gif, gifCount, loading, onShuffle, onIdea }: ActionsProps) {
+/** GIF thumbnail (click → picker), quick shuffle, and the 🎲 idea button. */
+export function StepTools({ gif, gifCount, loading, onShuffle, onIdea, picker, pinned }: ActionsProps) {
   return (
-    <div className="flex items-center gap-2">
-      <Tooltip content={gifCount > 1 ? 'Shuffle GIF' : gif.source === 'fallback' && !loading ? 'Built-in art (add a GIPHY key for GIFs)' : 'GIF'}>
-        <button
-          type="button"
-          onClick={onShuffle}
-          disabled={gifCount < 2}
-          aria-label="Shuffle GIF"
-          className="focus-ring group relative w-[72px] shrink-0 cursor-pointer disabled:cursor-default"
-        >
-          <GifView gif={gif} loading={loading} className="!rounded-xl [&_span]:hidden [&_.text-7xl]:text-3xl [&_.text-7xl]:sm:text-3xl" />
-          {gifCount > 1 && (
-            <span className="absolute inset-0 grid place-items-center rounded-xl bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              <Shuffle className="size-4" />
+    <div className="flex items-center gap-1.5">
+      <GifPicker {...picker} current={gif}>
+        <button type="button" aria-label="Choose GIF" className="focus-ring group relative w-[84px] shrink-0 cursor-pointer rounded-xl">
+          <GifView gif={gif} loading={loading && !pinned} className="!rounded-xl [&_span]:hidden [&_.text-7xl]:text-3xl [&_.text-7xl]:sm:text-3xl" />
+          <span className="absolute inset-0 grid place-items-center rounded-xl bg-black/50 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <span className="flex items-center gap-1">
+              <Search className="size-3.5" /> Choose
+            </span>
+          </span>
+          {(pinned || picker.custom) && (
+            <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-accent text-white shadow tease:border-2 tease:border-ink" title="Chosen by you">
+              <Check className="size-3" strokeWidth={3} />
             </span>
           )}
         </button>
-      </Tooltip>
-      <Tooltip content="Give me an idea">
-        <Button type="button" variant="ghost" size="icon" onClick={onIdea} aria-label="Suggest a line">
-          <Dice5 />
-        </Button>
-      </Tooltip>
+      </GifPicker>
+      <div className="flex flex-col">
+        <Tooltip content={pinned ? 'You picked this one — open the picker to change it' : gifCount > 1 ? 'Shuffle GIF' : 'Choose a GIF'}>
+          <Button type="button" variant="ghost" size="icon-sm" onClick={onShuffle} disabled={pinned || gifCount < 2} aria-label="Shuffle GIF">
+            <Shuffle />
+          </Button>
+        </Tooltip>
+        <Tooltip content="Give me an idea">
+          <Button type="button" variant="ghost" size="icon-sm" onClick={onIdea} aria-label="Suggest a line">
+            <Dice5 />
+          </Button>
+        </Tooltip>
+      </div>
     </div>
   );
 }

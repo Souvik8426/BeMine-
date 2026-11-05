@@ -8,6 +8,10 @@ export interface DraftStep {
   text: string;
   /** Which search result to show; bumped by the 🔀 shuffle button. */
   gifIndex: number;
+  /** The creator's own search term. null = auto-match from the text. */
+  gifQuery: string | null;
+  /** A GIF the creator picked by hand in the picker. Wins over everything else. */
+  pinned: Gif | null;
 }
 
 export interface Draft {
@@ -20,7 +24,13 @@ export interface Draft {
 }
 
 let n = 0;
-export const newStep = (text: string): DraftStep => ({ id: `s${Date.now().toString(36)}${n++}`, text, gifIndex: 0 });
+export const newStep = (text: string): DraftStep => ({
+  id: `s${Date.now().toString(36)}${n++}`,
+  text,
+  gifIndex: 0,
+  gifQuery: null,
+  pinned: null,
+});
 
 export function makeDraft(theme: Theme, keep?: Pick<Draft, 'from' | 'to'>): Draft {
   const p = PRESETS[theme];
@@ -46,8 +56,20 @@ export function isUntouched(d: Draft) {
 }
 
 /** Every step in order: question, no-steps, yes — with the mood + query that drives its GIF. */
-export function gifSlots(d: Draft): { q: string; mood: Mood; index: number }[] {
-  const slot = (mood: Mood, s: DraftStep) => ({ q: gifQuery(d.theme, mood, s.text), mood, index: s.gifIndex });
+export interface GifSlot {
+  q: string;
+  /** What auto-matching would search for (shown as a suggestion in the picker). */
+  auto: string;
+  mood: Mood;
+  index: number;
+  pinned: Gif | null;
+}
+
+export function gifSlots(d: Draft): GifSlot[] {
+  const slot = (mood: Mood, s: DraftStep): GifSlot => {
+    const auto = gifQuery(d.theme, mood, s.text);
+    return { q: s.gifQuery?.trim() || auto, auto, mood, index: s.gifIndex, pinned: s.pinned };
+  };
   return [
     slot('ask', d.question),
     ...d.noSteps.map((s, i) => slot(moodForNoStep(i, d.noSteps.length), s)),

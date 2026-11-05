@@ -3,7 +3,7 @@ import { AnimatePresence, Reorder, motion } from 'motion/react';
 import { Drawer } from 'vaul';
 import { toast } from 'sonner';
 import { ArrowDown, Eye, Loader2, Plus, RotateCcw, Send, ShieldCheck, Timer, Zap } from 'lucide-react';
-import type { CreateResponse, Theme } from '../../shared/types';
+import type { CreateResponse, Gif, Theme } from '../../shared/types';
 import { LIMITS } from '../../shared/types';
 import { useTheme } from '@/lib/theme';
 import { PRESETS, pickIdea } from '@/lib/presets';
@@ -32,8 +32,34 @@ export default function Create() {
   const preset = PRESETS[draft.theme];
 
   const slots = useMemo(() => gifSlots(draft), [draft]);
-  const gifs = useGifs(slots);
+  const searched = useGifs(slots);
+  // A hand-picked GIF always wins over search results.
+  const gifs = searched.map((g, i) => (slots[i].pinned ? { gif: slots[i].pinned!, loading: false, count: g.count } : g));
   const anyLoading = gifs.some((g) => g.loading);
+  const allSteps = [draft.question, ...draft.noSteps, draft.yes];
+
+  /** Props for StepTools at slot position i. */
+  const toolsFor = (i: number, label: string, onIdea: () => void) => {
+    const step = allSteps[i];
+    const slot = slots[i];
+    return {
+      gif: gifs[i].gif,
+      gifCount: gifs[i].count,
+      loading: gifs[i].loading,
+      pinned: !!step.pinned,
+      onShuffle: () => shuffle(step),
+      onIdea,
+      picker: {
+        label,
+        theme: draft.theme,
+        mood: slot.mood,
+        auto: slot.auto,
+        custom: step.gifQuery,
+        onPick: (gif: Gif, query: string | null) => patchStep(step.id, { pinned: gif, gifQuery: query }),
+        onAuto: () => patchStep(step.id, { pinned: null, gifQuery: null, gifIndex: 0 }),
+      },
+    };
+  };
 
   const gameData: GameData = useMemo(() => {
     const input = toInput(draft, gifs.map((g) => g.gif));
@@ -109,8 +135,6 @@ export default function Create() {
       </main>
     );
   }
-
-  const noGifStart = 1;
 
   return (
     <main className="pb-32">
@@ -213,13 +237,7 @@ export default function Create() {
                 />
               </div>
               <div className="flex justify-end">
-                <StepTools
-                  gif={gifs[0].gif}
-                  gifCount={gifs[0].count}
-                  loading={gifs[0].loading}
-                  onShuffle={() => shuffle(draft.question)}
-                  onIdea={() => patchStep(draft.question.id, { text: pickIdea(preset.questionIdeas, draft.question.text) })}
-                />
+                <StepTools {...toolsFor(0, 'The big question', () => patchStep(draft.question.id, { text: pickIdea(preset.questionIdeas, draft.question.text) }))} />
               </div>
             </div>
           </Section>
@@ -236,24 +254,17 @@ export default function Create() {
           >
             <Reorder.Group axis="y" values={draft.noSteps} onReorder={(noSteps) => patch({ noSteps })} className="flex flex-col gap-3">
               <AnimatePresence initial={false}>
-                {draft.noSteps.map((s, i) => {
-                  const g = gifs[noGifStart + i];
-                  return (
-                    <StepRow
-                      key={s.id}
-                      step={s}
-                      index={i}
-                      canDelete={draft.noSteps.length > LIMITS.minNoSteps}
-                      onText={(text) => patchStep(s.id, { text })}
-                      onDelete={() => patch({ noSteps: draft.noSteps.filter((x) => x.id !== s.id) })}
-                      gif={g.gif}
-                      gifCount={g.count}
-                      loading={g.loading}
-                      onShuffle={() => shuffle(s)}
-                      onIdea={() => patchStep(s.id, { text: pickIdea(preset.noIdeas, s.text) })}
-                    />
-                  );
-                })}
+                {draft.noSteps.map((s, i) => (
+                  <StepRow
+                    key={s.id}
+                    step={s}
+                    index={i}
+                    canDelete={draft.noSteps.length > LIMITS.minNoSteps}
+                    onText={(text) => patchStep(s.id, { text })}
+                    onDelete={() => patch({ noSteps: draft.noSteps.filter((x) => x.id !== s.id) })}
+                    {...toolsFor(i + 1, `After No #${i + 1}`, () => patchStep(s.id, { text: pickIdea(preset.noIdeas, s.text) }))}
+                  />
+                ))}
               </AnimatePresence>
             </Reorder.Group>
             <div className="mt-4 flex items-center justify-between gap-3">
@@ -290,13 +301,7 @@ export default function Create() {
                 </p>
               </div>
               <div className="flex justify-end">
-                <StepTools
-                  gif={gifs[gifs.length - 1].gif}
-                  gifCount={gifs[gifs.length - 1].count}
-                  loading={gifs[gifs.length - 1].loading}
-                  onShuffle={() => shuffle(draft.yes)}
-                  onIdea={() => patchStep(draft.yes.id, { text: pickIdea(preset.yesIdeas, draft.yes.text) })}
-                />
+                <StepTools {...toolsFor(allSteps.length - 1, 'When they say Yes', () => patchStep(draft.yes.id, { text: pickIdea(preset.yesIdeas, draft.yes.text) }))} />
               </div>
             </div>
           </Section>
